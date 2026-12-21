@@ -1,0 +1,35 @@
+name: CI test with commons from source
+
+on:
+  push:
+    branches: [ci-test-pr80]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: openMF/central-commons
+          ref: dev
+          path: _deps/central-commons
+      - uses: actions/checkout@v7
+        with:
+          repository: openMF/central-commons-oas-imperative
+          ref: dev
+          path: _deps/central-commons-oas-imperative
+      - uses: actions/setup-java@v5
+        with:
+          java-version: "25"
+          distribution: "zulu"
+          cache: gradle
+      - uses: gradle/actions/setup-gradle@v6
+      - name: Publish central-commons to mavenLocal
+        working-directory: _deps/central-commons
+        run: ./gradlew mifosConfigUnzip && ./gradlew publishToMavenLocal -x test
+      - name: Publish central-commons-oas-imperative to mavenLocal
+        working-directory: _deps/central-commons-oas-imperative
+        run: ./gradlew mifosConfigUnzip && ./gradlew publishToMavenLocal -x test
+      - name: Build mifos-workflow
+        run: ./gradlew mifosConfigUnzip && ./gradlew clean build
